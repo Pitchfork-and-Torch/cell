@@ -2,7 +2,15 @@ import unittest
 
 import harness  # noqa: F401
 from cell.models import Message
-from cell.store import bump_usage, connect, known_sids, list_local, upsert_message, usage_today
+from cell.store import (
+    bump_usage,
+    connect,
+    created_sort_key,
+    known_sids,
+    list_local,
+    upsert_message,
+    usage_today,
+)
 from harness import FROM_N, TO_N, CellHomeCase
 
 
@@ -54,6 +62,25 @@ class TestStore(CellHomeCase):
         bodies = {m.body for m in thread}
         self.assertEqual(bodies, {"hi", "yo"})
         self.assertEqual(known_sids(con), {"SMin", "SMout", "SMother"})
+        con.close()
+
+    def test_rfc2822_limit_keeps_the_newer_instant(self):
+        # "Thu" > "Fri" as text, but Friday is the later day.
+        older = "Thu, 01 Jan 2026 00:00:00 +0000"
+        newer = "Fri, 02 Jan 2026 00:00:00 +0000"
+        self.assertGreater(older, newer)
+        self.assertGreater(created_sort_key(newer), created_sort_key(older))
+        con = connect(self.home / "state.sqlite")
+        upsert_message(
+            con,
+            Message(sid="old", direction="inbound", from_n=TO_N, to=FROM_N, body="old", status="received", created=older),
+        )
+        upsert_message(
+            con,
+            Message(sid="new", direction="inbound", from_n=TO_N, to=FROM_N, body="new", status="received", created=newer),
+        )
+        listed = list_local(con, limit=1)
+        self.assertEqual(listed[0].sid, "new")
         con.close()
 
     def test_usage_counters(self):

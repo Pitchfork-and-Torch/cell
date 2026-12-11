@@ -52,6 +52,16 @@ class TestDoctor(CellHomeCase):
         names = {c["name"]: c for c in d["checks"]}
         self.assertFalse(names["fake_provider"]["ok"])
 
+    def test_zero_daily_limits_are_a_kill_switch(self):
+        self.write_twilio_config(sms_limit=0, call_limit=0)
+        d = actions.doctor(live=False)
+        self.assertTrue(d["ok"])
+        names = {c["name"]: c for c in d["checks"]}
+        self.assertTrue(names["daily_sms_limit"]["ok"])
+        self.assertIn("blocked", names["daily_sms_limit"]["detail"])
+        self.assertTrue(names["daily_call_limit"]["ok"])
+        self.assertIn("blocked", names["daily_call_limit"]["detail"])
+
     def test_does_not_print_token(self):
         self.write_twilio_config()
         d = actions.doctor(live=False)

@@ -13,6 +13,7 @@ from cell.httputil import HttpError, request
 from cell.errors import hint_for
 from cell.models import CallResult, Message, PhoneNumber, ProviderError
 from cell.providers.base import Provider
+from cell.store import created_sort_key
 
 API = "https://api.twilio.com/2010-04-01"
 
@@ -174,7 +175,7 @@ class TwilioProvider(Provider):
                 m = _msg_from_twilio(x)
                 if m.sid not in seen:
                     items.append(m)
-        items.sort(key=lambda m: m.created, reverse=True)
+        items.sort(key=lambda m: (*created_sort_key(m.created), m.sid), reverse=True)
         return items[:limit]
 
     def place_call(self, to: str, *, say: str | None = None, twiml_url: str | None = None) -> CallResult:

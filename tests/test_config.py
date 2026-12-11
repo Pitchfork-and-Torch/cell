@@ -3,7 +3,7 @@ import unittest
 
 import harness  # noqa: F401
 from cell.config import load
-from harness import TOKEN, CellHomeCase
+from harness import SID, TOKEN, CellHomeCase
 
 
 class TestConfig(CellHomeCase):
@@ -65,6 +65,10 @@ class TestConfig(CellHomeCase):
         self.assertIn('provider = "telnyx"', cfg_text)
         self.assertNotIn('provider = "twilio"', cfg_text)
         self.assertIn('from_number = "+15125550100"', cfg_text)
+        cfg = load()
+        self.assertEqual(cfg.telnyx_api_key, "KEY")
+        self.assertEqual(cfg.twilio_account_sid, SID)
+        self.assertEqual(cfg.twilio_auth_token, TOKEN)
 
     def test_init_omitted_provider_keeps_existing(self):
         from cell.config import write_init
@@ -114,7 +118,7 @@ class TestConfig(CellHomeCase):
                 [
                     'twilio_account_sid = "ACaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"',
                     'twilio_auth_token = "unit-test-only-token-zz"',
-                    'telnyx_api_key = ""',
+                    'telnyx_api_key = "KEY0187example"',
                     'telnyx_public_key = "cHVibGlj"',
                     "",
                 ]
@@ -123,8 +127,13 @@ class TestConfig(CellHomeCase):
         )
         write_init(from_number="+15125550999")
         cfg = load()
+        self.assertEqual(cfg.twilio_account_sid, "ACaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+        self.assertEqual(cfg.twilio_auth_token, "unit-test-only-token-zz")
+        self.assertEqual(cfg.telnyx_api_key, "KEY0187example")
         self.assertEqual(cfg.telnyx_public_key, "cHVibGlj")
         self.assertNotIn("cHVibGlj", str(cfg.masked()))
+        self.assertNotIn("unit-test-only-token-zz", str(cfg.masked()))
+        self.assertNotIn("KEY0187example", str(cfg.masked()))
 
 
 if __name__ == "__main__":

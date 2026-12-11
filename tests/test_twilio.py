@@ -5,9 +5,9 @@ from pathlib import Path
 
 from cell.config import Config
 from cell.ed25519 import public_key, sign, verify
-from cell.providers.twilio import _msg_from_twilio, twilio_signature_ok
+from cell.providers.twilio import TwilioProvider, _msg_from_twilio, twilio_signature_ok
 from cell.store import connect
-from cell.webhook import _twilio_ok, ingest_sms
+from cell.webhook import _twilio_ok, ingest_sms, webhook_body_length
 
 
 class TestTwilioHelpers(unittest.TestCase):
@@ -43,6 +43,30 @@ class TestTwilioHelpers(unittest.TestCase):
         header = base64.b64encode(hmac.new(token.encode(), s.encode(), hashlib.sha1).digest()).decode()
         self.assertTrue(twilio_signature_ok(token, url, params, header))
         self.assertFalse(twilio_signature_ok(token, url, params, "nope"))
+
+    def test_list_orders_by_instant_not_weekday(self):
+        provider = TwilioProvider.__new__(TwilioProvider)
+        older = {
+            "sid": "old",
+            "direction": "inbound",
+            "date_created": "Thu, 01 Jan 2026 00:00:00 +0000",
+            "body": "old",
+        }
+        newer = {
+            "sid": "new",
+            "direction": "inbound",
+            "date_created": "Fri, 02 Jan 2026 00:00:00 +0000",
+            "body": "new",
+        }
+
+        def _req(_method, _suffix, **kwargs):
+            if kwargs.get("query", {}).get("To"):
+                return {"messages": []}
+            return {"messages": [older, newer]}
+
+        provider._req = _req
+        items = TwilioProvider.list_messages(provider, limit=10, with_n="+15125550100")
+        self.assertEqual([m.sid for m in items], ["new", "old"])
 
 
 # RFC 8032 test 1 seed. Not a Telnyx or Twilio credential.
@@ -164,6 +188,25 @@ class TestWebhookFailClosed(unittest.TestCase):
         self.assertEqual(status, 200)
         assert msg is not None
         self.assertEqual(msg.sid, "SMfake")
+
+    def test_public_url_may_already_include_sms_path(self):
+        cfg = self._cfg(twilio_auth_token=_FAKE_TWILIO, public_url="https://example.test/sms")
+        form = {"MessageSid": "SMfake", "From": "+15125550100", "To": "+15125550199", "Body": "hi"}
+        import hashlib
+        import hmac
+
+        url = "https://example.test/sms"
+        material = url + "".join(k + form[k] for k in sorted(form))
+        header = base64.b64encode(hmac.new(_FAKE_TWILIO.encode(), material.encode(), hashlib.sha1).digest()).decode()
+        self.assertTrue(_twilio_ok(cfg, {"X-Twilio-Signature": header}, "/sms", form))
+
+    def test_webhook_body_length_caps(self):
+        self.assertEqual(webhook_body_length(None), 0)
+        self.assertEqual(webhook_body_length("12"), 12)
+        with self.assertRaises(ValueError):
+            webhook_body_length("nope")
+        with self.assertRaises(OverflowError):
+            webhook_body_length(str(2_000_000))
 
 
 if __name__ == "__main__":

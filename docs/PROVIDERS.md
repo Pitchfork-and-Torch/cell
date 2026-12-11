@@ -6,7 +6,7 @@ Decision: **Twilio is the default**. Telnyx is implemented as a cheaper second b
 
 | Provider | Why consider | Why not default | Fit for this CLI |
 |----------|--------------|-----------------|------------------|
-| **Twilio** | SMS + voice + number search/buy + full Messages list + webhooks + trial. Best docs. Already used on this machine (HavenID). | Higher list price. Trial locks SMS/voice to verified numbers. `<Dial>`/`<Record>` blocked on trial. | **Primary.** Poll inbox works even when another app owns the webhook. |
+| **Twilio** | SMS + voice + number search/buy + full Messages list + webhooks + trial. Best docs. | Higher list price. Trial locks SMS/voice to verified numbers. `<Dial>`/`<Record>` blocked on trial. | **Primary.** Poll inbox works even when another app owns the webhook. |
 | **Telnyx** | Owned network. Public 2026 list SMS often ~$0.002-$0.004/part vs Twilio $0.0083. Voice from ~$0.002/min. | New account. Inbox list is profile-oriented, not a simple account dump. Still needs 10DLC. | **Secondary.** Send/numbers/search/buy implemented. Inbox via local webhook. |
 | **SignalWire** | Twilio-like APIs, often cheaper. | Extra account. Compatibility quirks. | Future adapter if Twilio price hurts. |
 | **Plivo** | Clean API, transparent per-second voice. ~25-40% under Twilio in 2026 writeups. | Another account. Weaker number-inventory UX for a one-number agent. | Future adapter. |
@@ -18,7 +18,7 @@ Sources checked 2026-08-15: Twilio Messaging API + US SMS pricing, Telnyx Messag
 
 ## Why Twilio won for v1
 
-1. This desk already has a Twilio account in the HavenID/SafeDeposit orbit. Reuse beats a second vendor signup for day one.
+1. One Twilio account covers message history, voice, and number search. A second vendor is optional.
 2. `GET /Messages.json` is the reliable agent inbox. Telnyx does not give that one-call history as cleanly.
 3. Voice (`POST /Calls.json` + TwiML `<Say>`) is one request. Enough for "Grok can place a call."
 4. Number search/buy is first-class, so the CLI can provision without a browser after credentials exist.

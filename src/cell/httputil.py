@@ -34,7 +34,9 @@ def request(
         q = urllib.parse.urlencode({k: v for k, v in query.items() if v is not None})
         url = url + ("&" if "?" in url else "?") + q
     data: bytes | None = None
-    hdrs = {"User-Agent": "knock-cell/0.1", "Accept": "application/json"}
+    from cell import __version__
+
+    hdrs = {"User-Agent": f"knock-cell/{__version__}", "Accept": "application/json"}
     if headers:
         hdrs.update(headers)
     if form is not None:

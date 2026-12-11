@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import date
+from datetime import date, datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from cell.models import Message
@@ -71,23 +72,48 @@ def upsert_message(con: sqlite3.Connection, msg: Message, source: str = "provide
     con.commit()
 
 
+def created_sort_key(created: str) -> tuple[int, float, str]:
+    """Sort key for carrier timestamps.
+
+    Twilio date_created is RFC 2822 and starts with a weekday name, so text
+    order is not time order (a Thursday string sorts after a Friday string).
+    """
+    text = (created or "").strip()
+    if not text:
+        return (0, 0.0, "")
+    dt = _parse_created(text)
+    if dt is None:
+        return (1, 0.0, text)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return (2, dt.timestamp(), "")
+
+
+def _parse_created(text: str) -> datetime | None:
+    try:
+        parsed = parsedate_to_datetime(text)
+    except (TypeError, ValueError, OverflowError):
+        parsed = None
+    if parsed is not None:
+        return parsed
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
 def list_local(con: sqlite3.Connection, limit: int = 20, with_n: str | None = None) -> list[Message]:
     if with_n:
         rows = con.execute(
             """
             SELECT * FROM messages
             WHERE from_n = ? OR to_n = ?
-            ORDER BY created DESC, sid DESC
-            LIMIT ?
             """,
-            (with_n, with_n, limit),
+            (with_n, with_n),
         ).fetchall()
     else:
-        rows = con.execute(
-            "SELECT * FROM messages ORDER BY created DESC, sid DESC LIMIT ?",
-            (limit,),
-        ).fetchall()
-    return [
+        rows = con.execute("SELECT * FROM messages").fetchall()
+    messages = [
         Message(
             sid=r["sid"],
             direction=r["direction"] or "",
@@ -100,6 +126,10 @@ def list_local(con: sqlite3.Connection, limit: int = 20, with_n: str | None = No
         )
         for r in rows
     ]
+    messages.sort(key=lambda m: (*created_sort_key(m.created), m.sid), reverse=True)
+    if limit < 0:
+        return []
+    return messages[:limit]
 
 
 def known_sids(con: sqlite3.Connection) -> set[str]:

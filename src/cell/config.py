@@ -102,8 +102,22 @@ def write_init(
     imported: dict[str, str] = {}
     if import_env:
         imported = _read_env_file(import_env)
-    sid = twilio_account_sid or imported.get("TWILIO_ACCOUNT_SID") or os.environ.get("TWILIO_ACCOUNT_SID", "")
-    token = twilio_auth_token or imported.get("TWILIO_AUTH_TOKEN") or os.environ.get("TWILIO_AUTH_TOKEN", "")
+    # Empty means "not supplied". Keep secrets.toml so a later init
+    # (from-number or provider only) does not wipe credentials.
+    secrets_path = home / "secrets.toml"
+    existing_secrets = _read_toml(secrets_path)
+    sid = (
+        twilio_account_sid
+        or imported.get("TWILIO_ACCOUNT_SID")
+        or os.environ.get("TWILIO_ACCOUNT_SID", "")
+        or str(existing_secrets.get("twilio_account_sid") or "")
+    )
+    token = (
+        twilio_auth_token
+        or imported.get("TWILIO_AUTH_TOKEN")
+        or os.environ.get("TWILIO_AUTH_TOKEN", "")
+        or str(existing_secrets.get("twilio_auth_token") or "")
+    )
     from_n = (
         from_number
         or imported.get("CELL_FROM")
@@ -112,7 +126,12 @@ def write_init(
         or os.environ.get("TWILIO_PHONE_NUMBER")
         or ""
     )
-    tkey = telnyx_api_key or imported.get("TELNYX_API_KEY") or os.environ.get("TELNYX_API_KEY", "")
+    tkey = (
+        telnyx_api_key
+        or imported.get("TELNYX_API_KEY")
+        or os.environ.get("TELNYX_API_KEY", "")
+        or str(existing_secrets.get("telnyx_api_key") or "")
+    )
     # None means "not passed" so re-init can keep an existing provider (CLI default).
     explicit_provider = provider is not None
     prov = (provider or imported.get("CELL_PROVIDER") or os.environ.get("CELL_PROVIDER") or "twilio").lower()
@@ -158,8 +177,6 @@ def write_init(
             out.append(f'provider = "{_toml_str(prov)}"')
         if (from_n and (explicit or not cur)) or explicit_provider:
             config_path.write_text("\n".join(out) + "\n", encoding="utf-8")
-    secrets_path = home / "secrets.toml"
-    existing_secrets = _read_toml(secrets_path)
     pkey = (
         telnyx_public_key
         or imported.get("TELNYX_PUBLIC_KEY")
