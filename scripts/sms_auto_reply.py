@@ -55,6 +55,9 @@ def normalize(raw: str, default_cc: str = "1") -> str:
         raise ValueError("empty phone number")
     if text.startswith("00"):
         text = "+" + text[2:]
+    elif text.startswith("011"):
+        # US exit code. Leaving the 011 on produced +011... instead of the country code.
+        text = "+" + text[3:]
     if text.startswith("+"):
         digits = _DIGITS.sub("", text[1:])
         if len(digits) < 8 or len(digits) > 15:

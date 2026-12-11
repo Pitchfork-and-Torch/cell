@@ -13,9 +13,9 @@
 ## Agent: read texts
 
 ```
-py -3 $env:USERPROFILE\cell\scripts\cell.py inbox --limit 20 --json
-py -3 $env:USERPROFILE\cell\scripts\cell.py inbox --local --json
-py -3 $env:USERPROFILE\cell\scripts\cell.py thread +15551234567 --json
+cell inbox --limit 20 --json
+cell inbox --local --json
+cell thread +15551234567 --json
 ```
 
 Summarize. Do not forward message bodies to third parties.
@@ -26,13 +26,13 @@ Summarize. Do not forward message bodies to third parties.
 2. Preview (no carrier):
 
 ```
-py -3 $env:USERPROFILE\cell\scripts\cell.py send +15551234567 "the exact text" --dry-run --json
+cell send +15551234567 "the exact text" --dry-run --json
 ```
 
 3. Only if the operator asked to send that exact text, then:
 
 ```
-py -3 $env:USERPROFILE\cell\scripts\cell.py send +15551234567 "the exact text" --yes --json
+cell send +15551234567 "the exact text" --yes --json
 ```
 
 If the operator did not ask to send, stop. `--dry-run` does not need `--yes` and does not hit the carrier.
@@ -42,8 +42,8 @@ If the operator did not ask to send, stop. `--dry-run` does not need `--yes` and
 Prefer a single poll (does not hang the TUI):
 
 ```
-py -3 $env:USERPROFILE\cell\scripts\cell.py watch --once --json
-py -3 $env:USERPROFILE\cell\scripts\cell.py inbox --local --json
+cell watch --once --json
+cell inbox --local --json
 ```
 
 Long-running `cell watch` belongs in a second terminal, not inside Grok Build.

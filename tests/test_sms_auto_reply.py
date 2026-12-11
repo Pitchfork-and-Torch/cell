@@ -10,6 +10,10 @@ _SPEC.loader.exec_module(mod)
 
 
 class TestAllowlist(unittest.TestCase):
+    def test_us_exit_code_011(self):
+        self.assertEqual(mod.normalize("011441234567890"), "+441234567890")
+        self.assertTrue(mod.allowed("011441234567890", "+441234567890"))
+
     def test_operator_matches(self):
         self.assertTrue(mod.allowed("+15550001111", "5550001111"))
         self.assertTrue(mod.allowed("15550001111", "+1 (555) 000-1111"))

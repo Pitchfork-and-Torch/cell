@@ -4,11 +4,11 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.11%2B-3776AB)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-0.1.2-informational)](pyproject.toml)
+[![Version](https://img.shields.io/badge/version-0.1.3-informational)](pyproject.toml)
 
 A small CLI (plus optional MCP) that owns a PSTN number from the terminal. Default backend is **Twilio**. **Telnyx** is a cheaper second path. A USB-modem stub is reserved so a dongle can land later without changing commands.
 
-This is not iPhone Mirroring, not a Telegram ops bot, and not the [HavenID](https://github.com/Pitchfork-and-Torch/HavenID) web hub. It is the agent handset.
+This is not iPhone Mirroring, not a Telegram ops bot, and not the HavenID web hub. It is the agent handset.
 
 ```
 cell status
@@ -123,10 +123,14 @@ py -3 -m unittest discover -s tests -v
 
 | Tool | Role |
 |------|------|
-| [HavenID](https://github.com/Pitchfork-and-Torch/HavenID) | Self-hosted screening-number web hub |
+| HavenID | Self-hosted screening-number web hub |
 | [phone-harness](https://github.com/Pitchfork-and-Torch/phone-harness) | Drive a real iPhone through macOS iPhone Mirroring |
 | [grok-orbit](https://github.com/Pitchfork-and-Torch/grok-orbit) | Desktop command center for Grok CLI and Bot |
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Issues on this repo only.
+MIT. See [LICENSE](LICENSE).
+
+Homepage: https://github.com/Pitchfork-and-Torch/cell
+
+Issues on this repo only: https://github.com/Pitchfork-and-Torch/cell/issues

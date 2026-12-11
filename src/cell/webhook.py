@@ -49,7 +49,14 @@ def _handler_for(cfg: Config):
 
         def do_POST(self) -> None:
             path = urlparse(self.path).path
-            length = int(self.headers.get("Content-Length") or "0")
+            try:
+                length = webhook_body_length(self.headers.get("Content-Length"))
+            except ValueError:
+                self._json(400, {"ok": False, "error": "bad content length"})
+                return
+            except OverflowError:
+                self._json(413, {"ok": False, "error": "body too large"})
+                return
             raw = self.rfile.read(length) if length else b""
             if path == "/sms":
                 self._sms(raw)
@@ -120,18 +127,44 @@ def _b64(text: str) -> bytes | None:
         return None
 
 
+MAX_WEBHOOK_BODY = 1_048_576
+
+
+def webhook_body_length(header_value: object, max_bytes: int = MAX_WEBHOOK_BODY) -> int:
+    """Bytes to read from Content-Length. Reject missing-parse and huge values."""
+    if header_value is None:
+        return 0
+    text = str(header_value).strip()
+    if not text:
+        return 0
+    try:
+        n = int(text)
+    except ValueError as e:
+        raise ValueError("bad content length") from e
+    if n < 0 or n > max_bytes:
+        raise OverflowError("body too large")
+    return n
+
+
+def twilio_request_url(public_url: str, path: str, host: str, proto: str) -> str:
+    """URL Twilio signed. public_url is an origin, or the full /sms callback."""
+    public = (public_url or "").rstrip("/")
+    if public:
+        if public.endswith("/sms"):
+            return public
+        return public + "/sms"
+    path_only = (path or "/sms").split("?", 1)[0] or "/sms"
+    return f"{proto}://{host}{path_only}"
+
+
 def _twilio_ok(cfg: Config, headers: object, path: str, form: dict[str, str]) -> bool:
     token = (cfg.twilio_auth_token or "").strip()
     if not token:
         return False
     sig = _hdr(headers, "X-Twilio-Signature")
-    public = (cfg.public_url or "").rstrip("/")
-    if public:
-        url = public + "/sms"
-    else:
-        host = _hdr(headers, "X-Forwarded-Host") or _hdr(headers, "Host") or "127.0.0.1"
-        proto = _hdr(headers, "X-Forwarded-Proto") or "http"
-        url = f"{proto}://{host}{path.split('?')[0]}"
+    host = _hdr(headers, "X-Forwarded-Host") or _hdr(headers, "Host") or "127.0.0.1"
+    proto = _hdr(headers, "X-Forwarded-Proto") or "http"
+    url = twilio_request_url(cfg.public_url, path, host, proto)
     return twilio_signature_ok(token, url, form, sig)
 
 

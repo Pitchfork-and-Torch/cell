@@ -4,12 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "knock-cell"
-version = "0.1.2"
+version = "0.1.3"
 description = "CLI and MCP for a real PSTN phone number (SMS first, voice second)"
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "Pitchfork-and-Torch" }]
 license = { text = "MIT" }
+
+[project.urls]
+Homepage = "https://github.com/Pitchfork-and-Torch/cell"
 
 [project.scripts]
 cell = "cell.cli:main"

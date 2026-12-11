@@ -14,6 +14,12 @@ from cell.providers import get_provider
 from cell.store import bump_usage, connect, list_local, upsert_message, usage_today
 
 
+def _limit_detail(limit: int, noun: str) -> str:
+    if limit == 0:
+        return f"0 ({noun} blocked)"
+    return str(limit)
+
+
 def _clamp_limit(limit: int, *, default: int = 20, max_n: int = 100) -> int:
     try:
         n = int(limit)
@@ -70,8 +76,8 @@ def doctor(cfg: Config | None = None, *, live: bool = True) -> dict[str, Any]:
     except OSError as e:
         add("sqlite", False, str(e))
 
-    add("daily_sms_limit", cfg.daily_sms_limit > 0, str(cfg.daily_sms_limit))
-    add("daily_call_limit", cfg.daily_call_limit > 0, str(cfg.daily_call_limit))
+    add("daily_sms_limit", cfg.daily_sms_limit >= 0, _limit_detail(cfg.daily_sms_limit, "sends"))
+    add("daily_call_limit", cfg.daily_call_limit >= 0, _limit_detail(cfg.daily_call_limit, "calls"))
     add(
         "auto_confirm",
         not cfg.auto_confirm,
